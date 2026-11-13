@@ -27,7 +27,7 @@ services:
     environment:
       - REDIS_HOST=redis:6379
     ports:
-      - 8080:8080
+      - 8090:8080
     depends_on:
       - redis
       - location-service

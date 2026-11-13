@@ -11,11 +11,11 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                    "raw": "localhost:8090/location/{{id}}",
+                    "raw": "localhost:8080/location/{{id}}",
                     "host": [
                         "localhost"
                     ],
-                    "port": "8090",
+                    "port": "8080",
                     "path": [
                         "location",
                         "{{id}}"
@@ -40,11 +40,11 @@
                     "raw": "{\n\t\"id\":\"{{id}}\",\n\t\"name\": \"Liverpoll Street Station\",\n    \"description\": \"Station for Tube and National Rail\",\n\t\"longitude\": -0.082966,\n    \"latitude\": 51.517336\n}"
                 },
                 "url": {
-                    "raw": "localhost:8090/location/",
+                    "raw": "localhost:8080/location/",
                     "host": [
                         "localhost"
                     ],
-                    "port": "8090",
+                    "port": "8080",
                     "path": [
                         "location",
                         ""
@@ -59,11 +59,11 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                    "raw": "localhost:8090/location/nearby?longitude={{longitude}}&latitude={{latitude}}&distance={{distance}}&unit={{unit}}&",
+                    "raw": "localhost:8080/location/nearby?longitude={{longitude}}&latitude={{latitude}}&distance={{distance}}&unit={{unit}}&",
                     "host": [
                         "localhost"
                     ],
-                    "port": "8090",
+                    "port": "8080",
                     "path": [
                         "location",
                         "nearby"
@@ -118,7 +118,7 @@
     "variable": [
         {
             "key": "host",
-            "value": "localhost:8090",
+            "value": "localhost:8080",
             "type": "string"
         },
         {

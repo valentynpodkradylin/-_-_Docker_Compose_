@@ -40,3 +40,9 @@ docker run --rm -v ${PWD}:/app -w /app golang:alpine go get github.com/gin-gonic
 ```powershell
 docker run --rm -v ${PWD}:/app -w /app golang:alpine go get github.com/go-redis/redis/v8
 ```
+
+### Шаг 4: Загрузка зависимости prometheus 
+Скачивает фреймворк `gin-gonic/gin` и фиксирует зависимости в `go.mod` и `go.sum`:
+```powershell
+docker run --rm -v ${PWD}:/app -w /app golang:alpine go get github.com/prometheus/client_golang/prometheus/promhttp
+```
