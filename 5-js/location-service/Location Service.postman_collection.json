@@ -1,0 +1,374 @@
+{
+  "info": {
+    "name": "Location Service (TypeScript)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run requests in order or use Collection Runner. Start the service and Redis first. baseUrl: http://localhost:8090 for local README setup; http://localhost:8888 for Docker Compose. No authentication. Three sample locations remain in Redis; repeated runs update the same IDs. No DELETE endpoint exists."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8090",
+      "type": "string"
+    },
+    {
+      "key": "stationId",
+      "value": "postman-station-1",
+      "type": "string"
+    },
+    {
+      "key": "nearbyId",
+      "value": "postman-station-nearby",
+      "type": "string"
+    },
+    {
+      "key": "farId",
+      "value": "postman-station-far",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Ping",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/ping"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response body\", () => { pm.expect(pm.response.text()).to.eql(\"pong\"); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "02 - Create Liverpool Street Station",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/location",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"{{stationId}}\",\n  \"name\": \"Liverpool Street Station\",\n  \"description\": \"Postman location-service sample\",\n  \"longitude\": -0.082966,\n  \"latitude\": 51.517336\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Response body\", () => { const data = pm.response.json(); pm.expect(data.created).to.eql(true); pm.expect(data.location).to.deep.eql(JSON.parse(pm.variables.replaceIn(pm.request.body.raw))); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "03 - Create Nearby station",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/location",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"{{nearbyId}}\",\n  \"name\": \"Nearby station\",\n  \"description\": \"Postman location-service sample\",\n  \"longitude\": -0.0835,\n  \"latitude\": 51.518\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Response body\", () => { const data = pm.response.json(); pm.expect(data.created).to.eql(true); pm.expect(data.location).to.deep.eql(JSON.parse(pm.variables.replaceIn(pm.request.body.raw))); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "04 - Create Paris station",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/location",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"{{farId}}\",\n  \"name\": \"Paris station\",\n  \"description\": \"Postman location-service sample\",\n  \"longitude\": 2.3522,\n  \"latitude\": 48.8566\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Response body\", () => { const data = pm.response.json(); pm.expect(data.created).to.eql(true); pm.expect(data.location).to.deep.eql(JSON.parse(pm.variables.replaceIn(pm.request.body.raw))); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "05 - Get station",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/location/{{stationId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response body\", () => { const location = pm.response.json().location; pm.expect(location.id).to.eql(pm.variables.get(\"stationId\")); pm.expect(location.name).to.eql(\"Liverpool Street Station\"); pm.expect(location.longitude).to.eql(-0.082966); pm.expect(location.latitude).to.eql(51.517336); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "06 - Nearby within 1 km",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/location/nearby?longitude=-0.082966&latitude=51.517336&distance=1&unit=km"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response body\", () => { const locations = pm.response.json().locations; const ids = locations.map(item => item.location.id); pm.expect(ids).to.include(pm.variables.get(\"stationId\")); pm.expect(ids).to.include(pm.variables.get(\"nearbyId\")); pm.expect(ids).not.to.include(pm.variables.get(\"farId\")); locations.forEach((item, index) => { pm.expect(item.distance).to.be.a(\"number\").and.to.be.within(0, 1); if (index > 0) pm.expect(item.distance).to.be.at.least(locations[index - 1].distance); }); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "07 - Nearby with default unit",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/location/nearby?longitude=-0.082966&latitude=51.517336&distance=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response body\", () => { pm.expect(pm.response.json().locations.map(item => item.location.id)).to.include(pm.variables.get(\"nearbyId\")); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "08 - Missing location",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/location/postman-missing-{{$guid}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Response body\", () => { pm.expect(pm.response.json().message).to.eql(\"not found\"); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "09 - Invalid location",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/location",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"invalid\",\n  \"name\": \"Invalid coordinates\",\n  \"description\": \"Must not be saved\",\n  \"longitude\": 181,\n  \"latitude\": 51\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response body\", () => { pm.expect(pm.response.json()).to.deep.eql({created: false, message: \"Invalid location\"}); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "10 - Malformed JSON",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/location",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\":",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response body\", () => { pm.expect(pm.response.json().message).to.eql(\"Invalid request\"); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "11 - Missing longitude",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/location/nearby?latitude=51.517336&distance=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response body\", () => { pm.expect(pm.response.json().field).to.eql(\"longitude\"); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "12 - Invalid distance",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/location/nearby?longitude=-0.082966&latitude=51.517336&distance=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response body\", () => { pm.expect(pm.response.json().message).to.eql(\"Invalid coordinates, distance or unit\"); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "13 - Invalid unit",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/location/nearby?longitude=-0.082966&latitude=51.517336&distance=1&unit=invalid"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response body\", () => { pm.expect(pm.response.json().message).to.eql(\"Invalid coordinates, distance or unit\"); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ]
+}

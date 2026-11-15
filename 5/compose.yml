@@ -26,6 +26,7 @@ services:
     image: task-manager:0.1
     environment:
       - REDIS_HOST=redis:6379
+      - LOCATION_HOST=http://location-service:8080
     ports:
       - 8090:8080
     depends_on:
