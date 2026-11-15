@@ -1,0 +1,68 @@
+services:
+  #   Обратите внимание на отсутствие раздела ports. Это связано с тем, что
+  # служба определения местоположения будет использоваться только внутри
+  # приложения, соответственно, доступ к ней должны иметь только другие контейнеры, размещенные в Compose
+  location-service:
+    build:
+      context: ./location-service/
+    image: location-service:0.1
+    environment:
+      - REDIS_HOST=redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - location-network
+      - redis-network
+  
+  task-manager:
+    build:
+      context: ./task-manager/
+    image: task-manager:0.1
+    environment:
+      - REDIS_HOST=redis:6379
+      - LOCATION_HOST=http://location-service:8080
+    ports:
+      - 8090:8080
+    depends_on:
+      redis:
+        condition: service_healthy
+      location-service:
+        condition: service_started
+    networks:
+      - redis-network
+    healthcheck: 
+      test: ["CMD", "curl", "-f", "http://localhost:8080/ping"] 
+      interval: 10s 
+      timeout: 5s 
+      retries: 5 
+      start_period: 5s 
+
+  events-service:
+    build:
+      context: ./events-service/
+    image: events-service:0.1
+    environment: 
+      - REDIS_HOST=redis:6379 
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: 
+      - redis-network 
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - redis-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+
+networks:
+  redis-network:
+  location-network:

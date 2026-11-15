@@ -1,0 +1,467 @@
+{
+  "info": {
+    "name": "Task Manager",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Import this file into Postman. baseUrl defaults to http://localhost:8090 as published by ../compose.yml; for a direct Go run use http://localhost:8080. No authentication. Run Service and Tasks folders in order; each Create generates a unique ID. Redis is required for tasks. Location scenario additionally requires a reachable location-service: set LOCATION_HOST=http://location-service:8080 for task-manager in Compose (the current fallback is http://localhost:8081). All folders may be run together after configuring that dependency. Runs write Redis stream events; deleting a task leaves events and any created location in storage. Repeated Create requests without Delete leave tasks in storage. Timestamp examples use Unix milliseconds, matching the existing project collection; the server stores the provided int64 unchanged.",
+    "_postman_id": "694ec03a-ec22-4ce7-821a-efd3f3c0e573"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8090",
+      "type": "string"
+    },
+    {
+      "key": "taskId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "locationTaskId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "locationId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Service",
+      "item": [
+        {
+          "name": "Ping",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ping"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"pong response\", function () { pm.expect(pm.response.text()).to.eql(\"pong\"); });"
+                ],
+                "id": "e651d1d6-1505-4f68-b4ba-e854240ac74b"
+              }
+            }
+          ],
+          "id": "7faf191a-1640-4193-b7c4-b8994ef5a5f2",
+          "response": []
+        },
+        {
+          "name": "Prometheus metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Prometheus exposition\", function () { pm.expect(pm.response.text()).to.include(\"# HELP\"); });"
+                ],
+                "id": "8a9903fe-8914-4a3d-bf44-ffef0d0edc9a"
+              }
+            }
+          ],
+          "id": "035322ea-f15c-4e9f-a117-c8bb72a8480e",
+          "response": []
+        }
+      ],
+      "id": "77f069e5-6a87-4762-b48b-0c42052e89c2"
+    },
+    {
+      "name": "Tasks - run in order",
+      "item": [
+        {
+          "name": "Create task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/task",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "task"
+              ]
+            },
+            "description": "Generates a unique task ID before each send. POST also writes an event to Redis task-stream.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{taskId}}\",\n  \"name\": \"Postman test task\",\n  \"description\": \"Created by Task Manager collection\",\n  \"timestamp\": {{timestamp}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"taskId\", \"postman-\" + pm.variables.replaceIn(\"{$guid}\"));",
+                  "pm.variables.set(\"timestamp\", Date.now());"
+                ],
+                "id": "d58c6ef7-1835-4f6a-9b2a-312fa25ad257"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Task created\", function () { pm.expect(pm.response.json().created).to.eql(true); });",
+                  "pm.test(\"Task ID matches\", function () { pm.expect(pm.response.json().task.id).to.eql(pm.collectionVariables.get(\"taskId\")); });"
+                ],
+                "id": "4d6b0716-87d8-470f-a6f9-c3c85555dcfd"
+              }
+            }
+          ],
+          "id": "6d8c1009-386e-48f1-9210-6fbd78fdb7f7",
+          "response": []
+        },
+        {
+          "name": "Get all tasks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/task",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "task"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Created task is listed\", function () { pm.expect(pm.response.json().tasks.map(function (task) { return task.id; })).to.include(pm.collectionVariables.get(\"taskId\")); });"
+                ],
+                "id": "77729b7c-19c7-4e1d-88d9-3d41e85ff387"
+              }
+            }
+          ],
+          "id": "cb26c15a-8d93-4c01-ba12-57317f5f9692",
+          "response": []
+        },
+        {
+          "name": "Get task",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/task/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "task",
+                "{{taskId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Task ID matches\", function () { pm.expect(pm.response.json().task.id).to.eql(pm.collectionVariables.get(\"taskId\")); });"
+                ],
+                "id": "199afcf2-03eb-4bc5-92b3-ca7edcab452e"
+              }
+            }
+          ],
+          "id": "19539cb4-fbd3-4496-9d25-21660d1920f5",
+          "response": []
+        },
+        {
+          "name": "Delete test task",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/task/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "task",
+                "{{taskId}}"
+              ]
+            },
+            "description": "Deletes only the task referenced by this folder variable. Does not delete the location or Redis stream events."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Deleted task ID matches\", function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"taskId\")); });"
+                ],
+                "id": "194bda0d-c0a5-4b00-b2f0-7abc5f337355"
+              }
+            }
+          ],
+          "id": "2efab8e6-0631-47c0-aeb3-1ad5985f786c",
+          "response": []
+        },
+        {
+          "name": "Get deleted task - 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/task/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "task",
+                "{{taskId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Task not found\", function () { pm.expect(pm.response.json().message).to.eql(\"not found\"); });"
+                ],
+                "id": "70a541e3-e02e-4bcb-b59c-21bcd8d89c62"
+              }
+            }
+          ],
+          "id": "0f0fe83f-3fdc-4c76-bd46-d1e7270b0e55",
+          "response": []
+        }
+      ],
+      "id": "276cf4f1-0026-4759-9c68-a0810e657f42"
+    },
+    {
+      "name": "Tasks with location - requires LOCATION_HOST",
+      "description": "Run separately after configuring LOCATION_HOST. Creates a location that task deletion does not remove. GET returns nearby locations within 1 km.",
+      "item": [
+        {
+          "name": "Create task with location",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/task",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "task"
+              ]
+            },
+            "description": "Generates a unique task ID before each send. POST also writes an event to Redis task-stream.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{locationTaskId}}\",\n  \"name\": \"Postman test task\",\n  \"description\": \"Created by Task Manager collection\",\n  \"timestamp\": {{timestamp}},\n  \"location\": {\n    \"id\": \"{{locationId}}\",\n    \"name\": \"Kyiv\",\n    \"description\": \"Postman test location\",\n    \"longitude\": 30.5234,\n    \"latitude\": 50.4501\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"locationTaskId\", \"postman-\" + pm.variables.replaceIn(\"{$guid}\"));",
+                  "pm.variables.set(\"timestamp\", Date.now());",
+                  "pm.collectionVariables.set(\"locationId\", \"postman-location-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ],
+                "id": "982fc2b1-d13b-4d08-a287-2d415301b91a"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Task created\", function () { pm.expect(pm.response.json().created).to.eql(true); });",
+                  "pm.test(\"Task ID matches\", function () { pm.expect(pm.response.json().task.id).to.eql(pm.collectionVariables.get(\"locationTaskId\")); });"
+                ],
+                "id": "0514bfc6-4679-44d1-85d1-94cdf681f390"
+              }
+            }
+          ],
+          "id": "baadc177-daea-481e-b304-8f9e2aebc99b",
+          "response": []
+        },
+        {
+          "name": "Get task and nearby locations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/task/{{locationTaskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "task",
+                "{{locationTaskId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Task ID matches\", function () { pm.expect(pm.response.json().task.id).to.eql(pm.collectionVariables.get(\"locationTaskId\")); });",
+                  "pm.test(\"Location matches\", function () { pm.expect(pm.response.json().task.location.id).to.eql(pm.collectionVariables.get(\"locationId\")); });",
+                  "pm.test(\"Nearby locations field exists\", function () { pm.expect(pm.response.json()).to.have.property(\"locationsNearMe\"); });"
+                ],
+                "id": "17ac76d2-46ef-4208-bf46-d72c05bc7fc5"
+              }
+            }
+          ],
+          "id": "77f7ef5f-539b-42ed-908e-b71ac213fa6e",
+          "response": []
+        },
+        {
+          "name": "Delete test task",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/task/{{locationTaskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "task",
+                "{{locationTaskId}}"
+              ]
+            },
+            "description": "Deletes only the task referenced by this folder variable. Does not delete the location or Redis stream events."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Deleted task ID matches\", function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"locationTaskId\")); });"
+                ],
+                "id": "5c577408-b590-43ef-a876-38b43d3b2dd8"
+              }
+            }
+          ],
+          "id": "537df5c4-b3a2-474b-adcc-e083270bb808",
+          "response": []
+        },
+        {
+          "name": "Get deleted task - 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/task/{{locationTaskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "task",
+                "{{locationTaskId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Task not found\", function () { pm.expect(pm.response.json().message).to.eql(\"not found\"); });"
+                ],
+                "id": "bd4c9c83-58f2-4d94-a07c-2c4dadb34a33"
+              }
+            }
+          ],
+          "id": "08156c09-79a6-4c45-816a-b8951f992ecd",
+          "response": []
+        }
+      ],
+      "id": "747acb45-e47a-4174-b310-531b4e5aab6d"
+    }
+  ]
+}

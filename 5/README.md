@@ -46,3 +46,17 @@ docker run --rm -v ${PWD}:/app -w /app golang:alpine go get github.com/go-redis/
 ```powershell
 docker run --rm -v ${PWD}:/app -w /app golang:alpine go get github.com/prometheus/client_golang/prometheus/promhttp
 ```
+
+--- 📋3 . Последовательность команд (запуск через Docker без установки Go)
+Все команды выполняются в директории `5/events-service`
+
+### Шаг 1: Инициализация модуля Go
+Создает файл `go.mod` с именем модуля `task-manager`:
+```powershell
+docker run --rm -v ${PWD}:/app -w /app golang:alpine go mod init events-service
+```
+### Шаг 2: Загрузка зависимости REDIS 
+Скачивает фреймворк `gin-gonic/gin` и фиксирует зависимости в `go.mod` и `go.sum`:
+```powershell
+docker run --rm -v ${PWD}:/app -w /app golang:alpine go get github.com/go-redis/redis/v8
+```
