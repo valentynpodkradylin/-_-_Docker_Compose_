@@ -2,11 +2,15 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"strconv"
+	"time"
 
 	"github.com/go-redis/redis/v8"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/push"
 )
 
 var (
@@ -15,6 +19,17 @@ var (
 		Password: getStrEnv("REDIS_PASSWORD", ""),
 		DB:       getIntEnv("REDIS_DB", 0),
 	})
+	processingTime = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "task_event_process_duration",
+		Help: "Time it took to complete a task",
+	})
+	processedCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "task_event_processing_total",
+			Help: "How many tasks have been processed",
+		},
+		[]string{"task"},
+	).WithLabelValues("task")
 )
 
 func getIntEnv(key string, defaultvaule int) int {
@@ -34,6 +49,24 @@ func getStrEnv(key string, defaultValue string) string {
 		return defaultValue
 	} else {
 		return value
+	}
+}
+
+func pushProcessingDurationToPrometheus(processingTime prometheus.Gauge) {
+	if err := push.New(getStrEnv("PUSH_GATEWAY", "http://localhost:9091"), "task_event_process_duration").
+		Collector(processingTime).
+		Grouping("db", "event-service").
+		Push(); err != nil {
+		fmt.Println("Could not push completion time to Pushgateway:", err)
+	}
+}
+
+func pushProcessingCount(processedCounter prometheus.Counter) {
+	if err := push.New(getStrEnv("PUSH_GATEWAY", "http://localhost:9091"), "task_event_processing_total").
+		Collector(processedCounter).
+		Grouping("db", "event-service").
+		Push(); err != nil {
+		fmt.Println("Could not push tasks processed to Pushgateway:", err)
 	}
 }
 
@@ -72,9 +105,19 @@ func main() {
 			timestamp := values["timestamp"]
 			locationId := values["location_id"]
 
+			start := time.Now()
 			log.Printf("Received %v %v %v", taskId, timestamp, locationId)
 
 			client.XAck(ctx, stream, consumerGroup, messageID)
+			elapsed := time.Since(start)
+
+			processedCounter.Add(1)
+
+			millis := float64(elapsed.Milliseconds())
+			processingTime.Set(millis)
+
+			pushProcessingDurationToPrometheus(processingTime)
+			pushProcessingCount(processedCounter)
 		}
 	}
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
+	"log"
 	"net/http"
 )
 
@@ -50,11 +51,9 @@ func (ls *LocationService) FindLocation(id string) (*Location, error) {
 		return nil, err
 	}
 
-	if respose.StatusCode == 404 {
-		return nil, nil
-	}
-
 	responseData, err := ioutil.ReadAll(respose.Body)
+
+	log.Println(string(responseData))
 
 	if err != nil {
 		return nil, err

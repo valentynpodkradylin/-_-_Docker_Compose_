@@ -38,6 +38,7 @@ var (
 func setupRouter() *gin.Engine {
 	r := gin.Default()
 
+	// Metrics Endpoint
 	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
 	// Health Check

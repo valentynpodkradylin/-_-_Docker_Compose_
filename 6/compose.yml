@@ -20,7 +20,8 @@ services:
     networks:
       - location-network
       - redis-network
-  
+      - monitoring-network
+
   task-manager:
     build:
       context: ./task-manager/
@@ -36,25 +37,28 @@ services:
       location-service:
         condition: service_started
     networks:
+      - monitoring-network
       - redis-network
-    healthcheck: 
-      test: ["CMD", "curl", "-f", "http://localhost:8080/ping"] 
-      interval: 10s 
-      timeout: 5s 
-      retries: 5 
-      start_period: 5s 
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
   events-service:
     build:
       context: ./events-service/
     image: events-service:0.1
-    environment: 
-      - REDIS_HOST=redis:6379 
+    environment:
+      - REDIS_HOST=redis:6379
+      - PUSH_GATEWAY=push-gateway:9091
     depends_on:
       redis:
         condition: service_healthy
-    networks: 
-      - redis-network 
+    networks:
+      - redis-network
+      - monitoring-network
 
   redis:
     image: redis:7-alpine
@@ -63,6 +67,23 @@ services:
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
 
+  prometheus:
+    image: prom/prometheus
+    ports:
+      - 9090:9090
+    volumes:
+      - ./initial-prometheus.yaml:/etc/prometheus/prometheus.yml
+    depends_on:
+      - task-manager
+    networks:
+      - monitoring-network
+
+  push-gateway:
+    image: prom/pushgateway
+    networks:
+      - monitoring-network
+
 networks:
   redis-network:
   location-network:
+  monitoring-network:
