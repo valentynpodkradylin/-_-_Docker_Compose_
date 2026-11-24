@@ -72,7 +72,8 @@ services:
     ports:
       - 9090:9090
     volumes:
-      - ./initial-prometheus.yaml:/etc/prometheus/prometheus.yml
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yml
+      - ./alerts.yml:/etc/prometheus/alerts.yaml
     depends_on:
       - task-manager
     networks:
