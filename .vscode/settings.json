@@ -1,0 +1,17 @@
+{
+    "yaml.schemas": {
+      "https://raw.githubusercontent.com/compose-spec/compose-spec/main/schema/compose-spec.json": [
+        "**/*compose*.yml",
+        "**/*compose*.yaml"
+      ]
+    },
+    "yaml.completion": true,
+    "yaml.validate": true,
+    "yaml.hover": true,
+    "editor.tabCompletion": "on",
+    "editor.quickSuggestions": {
+      "other": true,
+      "comments": false,
+      "strings": true
+    }
+  }

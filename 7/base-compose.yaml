@@ -1,0 +1,10 @@
+services:
+  redis:
+    image: redis:7-alpine
+    networks:
+      - redis-network
+
+networks:
+  redis-network:
+  location-network:
+  monitoring-network:

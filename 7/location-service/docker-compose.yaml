@@ -1,0 +1,26 @@
+services:
+  location-service:
+    #  Как видите, для создания отдельной конфигурации Compose службы определения местоположения 
+    # достаточно скопировать эту конфигурацию и поместить ее в отдельный файл. И все же здесь можно видеть некоторые небольшие отличия. 
+    # Параметр context: . в  новом файле заменил параметр context: location-service. 
+    # Причина в том, что base-compose.yaml и  locationservice/docker-compose.yaml находятся в разных файлах. 
+    # Пути к файлам в Compose являются абсолютными и начинаются от местоположения первого указанного файла. 
+    # По этой причине мы будем использовать контекстные пути
+    # в Compose. Следующая служба, конфигурацию которой мы отделим, – служба событий.
+    build:
+      context: location-service
+    image: location-service:0.1
+    environment:
+      - REDIS_HOST=redis:6379
+    depends_on:
+      - redis
+    networks:
+      - location-network
+      - redis-network
+      - monitoring-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s

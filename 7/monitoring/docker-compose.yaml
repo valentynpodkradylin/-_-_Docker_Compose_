@@ -1,0 +1,12 @@
+services:
+  prometheus:
+    image: prom/prometheus
+    ports:
+    - 9090:9090
+    volumes:
+    - ./monitoring/prometheus.yaml:/etc/prometheus/prometheus.yml
+    - ./monitoring/alerts.yml:/etc/prometheus/alerts.yaml
+    networks:
+    - monitoring-network
+    depends_on:
+    - task-manager
